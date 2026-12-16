@@ -1,3 +1,16 @@
+.worktrees/
+docs/
+
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+.env
+.env.local
+.env.*.local
+!.env.example
+
 backend/node_modules/
 backend/package-lock.json
 backend/pnpm-lock.yaml
@@ -8,3 +21,4 @@ frontend/node_modules/
 frontend/dist/
 frontend/package-lock.json
 frontend/pnpm-lock.yaml
+

@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Gender {
+  MASCULINO @map("Masculino")
+  FEMININO  @map("Feminino")
+}
+
+model Character {
+  id              Int              @id @default(autoincrement())
+  slug            String           @unique
+  wikiTitle       String           @unique @map("wiki_title")
+  name            String
+  gender          Gender
+  affiliation     String
+  devilFruitName  String?          @map("devil_fruit_name")
+  devilFruitType  String?          @map("devil_fruit_type")
+  haki            String[]
+  bounty          BigInt
+  height          Int
+  originArc       String           @map("origin_arc")
+  firstAppearance String           @map("first_appearance")
+  imageUrl        String           @map("image_url")
+  isActive        Boolean          @default(true) @map("is_active")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+  dailyChallenges DailyChallenge[]
+
+  @@index([name])
+  @@index([isActive])
+  @@map("characters")
+}
+
+model DailyChallenge {
+  challengeDate DateTime  @id @db.Date @map("challenge_date")
+  characterId   Int       @map("character_id")
+  character     Character @relation(fields: [characterId], references: [id], onDelete: Restrict)
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@index([characterId])
+  @@map("daily_challenges")
+}
