@@ -26,5 +26,5 @@
     "tests/**/*.ts",
     ".next/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "backend", "frontend"]
+  "exclude": ["node_modules"]
 }
