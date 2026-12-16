@@ -1,59 +1,61 @@
 # 🏴‍☠️ Onepiecedle
-OnePiecedle is a guessing game where players try to identify characters from the One Piece universe, inspired by the Wordle format. With each guess, hints are provided to help players figure out the correct character. Have fun testing your knowledge of the beloved series while challenging your friends!
 
-> **_NOTE:_**  This project is a challenge created purely for learning and practice. It is heavily inspired by the existing OnePiecedle game. You can check it out [here](https://onepiecedle.net/).
+Onepiecedle is a daily guessing game where players try to identify characters from the One Piece universe, inspired by Wordle. Each guess is evaluated on the server and returns color-coded feedback and directional hints until you find the character of the day.
 
-![One Piece](onepiecedle-view.png)
+![Onepiecedle](onepiecedle-view.png)
 
-## 🚀 Features
-- Using TypeScript throughout the project
-- Visual hints based on previous guesses.
-- Interactive design with React and TailwindCSS.
-- Data storage using Simpl.db.
+## 🚀 Stack & Highlights
+
+- **Framework:** Next.js (App Router, Server Components, TypeScript) + Tailwind CSS
+- **Database:** PostgreSQL on Neon with Prisma ORM (`@prisma/adapter-neon` + `@neondatabase/serverless`)
+- **Serverless Daily Rotation:** On-demand challenge generation in `America/Sao_Paulo` timezone (no external cron required), with 30-day non-repetition and `P2002` concurrency safety
+- **Anti-Cheat API:** The daily answer and locked hints never leak to the client; all guesses and hint thresholds (`5` and `8` distinct active characters) are validated server-side with Zod
+- **UX & Persistence:** Debounced keyboard search, Framer Motion 3D cell flip on new guesses only, versioned `localStorage` persistence with automatic rollover cleanup, and spoiler-free result sharing
+- **Wiki Importer:** Idempotent MediaWiki Action API CLI (`scripts/import-characters/`) that imports ~238 canonical characters from East Blue through Egghead/Elbaf with local thumbnails and a strict quality gate
 
 ## 💫 Getting Started
 
-Follow the instructions below to set up the project locally.
+### 1. Environment variables
 
-### Installation
+Copy `.env.example` to `.env` and fill in your Neon PostgreSQL connection strings:
 
-1. Clone the repository:
+```dotenv
+DATABASE_URL="postgresql://USER:PASSWORD@HOST-pooler.REGION.aws.neon.tech/DBNAME?sslmode=require"
+DIRECT_URL="postgresql://USER:PASSWORD@HOST.REGION.aws.neon.tech/DBNAME?sslmode=require"
+```
 
-    ```bash
-    git clone https://github.com/kiteyz/onepiecedle.git
-    cd onepiecedle
-    ```
+### 2. Install & run migrations
 
-2. Install dependencies for both frontend and backend:
+```bash
+npm install
+npx prisma generate
+npm run db:migrate
+```
 
-    ```bash
-    cd backend
-    pnpm install
+### 3. Import characters from the One Piece Wiki
 
-    cd ../frontend
-    pnpm install
-    ```
+```bash
+# Preview without writing to the database or downloading images
+npm run import:characters -- --dry-run
 
-3. Run both frontend and backend:
+# Import all curated characters and download thumbnails to public/characters/
+npm run import:characters
+```
 
-    - Backend:
-        ```bash
-        cd backend
-        pnpm run dev
-        ```
+Optional flags: `--only="Monkey D. Luffy,Roronoa Zoro"`, `--refresh-images`.
 
-    - Frontend:
-        ```bash
-        cd frontend
-        pnpm run dev
-        ```
+### 4. Run locally & test
 
-## ℹ️ Informations
+```bash
+npm run dev
+npm test
+npm run typecheck
+npm run lint
+npm run build
+```
 
-- Backend
-    - **Framework:** Express
-    - **Database:** Simpl.db
+## ☁️ Deploying to Vercel
 
-- Frontend
-    - **Framework:** React
-    - **Styling:** TailwindCSS
+1. Set `DATABASE_URL` (Neon pooled URL) and `DIRECT_URL` (Neon direct URL) in Vercel Environment Variables.
+2. Build command: `npm run build` (runs `prisma generate && next build`).
+3. Ensure database migrations (`npm run db:deploy`) and character import have been run against the target Neon database.
