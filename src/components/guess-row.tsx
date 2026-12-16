@@ -20,7 +20,7 @@ export default function GuessRow({ entry }: GuessRowProps) {
           src={character.imageUrl}
           alt={`Imagem de ${character.name}`}
           title={character.name}
-          className='mx-auto size-16 select-none rounded-md object-cover'
+          className='mx-auto size-16 select-none rounded-md bg-zinc-100 object-cover object-top'
         />
       </td>
 

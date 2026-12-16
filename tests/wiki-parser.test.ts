@@ -5,11 +5,16 @@ import {
   parseHeightCm,
   validateCharacterQuality,
 } from '../scripts/import-characters/normalizer'
+import { downloadCharacterImage } from '../scripts/import-characters/image-downloader'
 import { fetchWikiPages } from '../scripts/import-characters/wiki-client'
 import { parseWikiPage } from '../scripts/import-characters/parser'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { WikiPagePayload } from '@/types/wiki'
+
+import path from 'node:path'
+import os from 'node:os'
 
 const sampleLuffyPage: WikiPagePayload = {
   title: 'Monkey D. Luffy',
@@ -193,5 +198,41 @@ describe('wiki parser and normalizer', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(pages[0].wikitext).toContain('{{Char Box')
     expect(parseWikiPage(pages[0]).rawHeight).toBe('174 cm')
+  })
+
+  it('sends User-Agent and Referer headers when downloading Fandom thumbnails', async () => {
+    const tempDir = await mkdtemp(path.join(os.tmpdir(), 'onepiecedle-img-'))
+
+    try {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'image/webp' }),
+        arrayBuffer: async () => new Uint8Array([1, 2, 3, 4]).buffer,
+      })
+
+      const imageUrl = await downloadCharacterImage(
+        'monkey-d-luffy',
+        'https://static.wikia.nocookie.net/onepiece/luffy.png',
+        {
+          outputDir: tempDir,
+          refresh: true,
+          fetchImpl: fetchMock as unknown as typeof fetch,
+        },
+      )
+
+      expect(imageUrl).toBe('/characters/monkey-d-luffy.webp')
+      expect(fetchMock).toHaveBeenCalledWith(
+        'https://static.wikia.nocookie.net/onepiece/luffy.png',
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            'User-Agent': expect.stringContaining('OnepiecedleImporter'),
+            Referer: 'https://onepiece.fandom.com/',
+          }),
+        }),
+      )
+    } finally {
+      await rm(tempDir, { recursive: true, force: true })
+    }
   })
 })

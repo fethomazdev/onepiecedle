@@ -178,7 +178,7 @@ export default function CharacterSearch({
               <img
                 src={character.imageUrl}
                 alt={character.name}
-                className='size-10 rounded object-cover'
+                className='size-10 rounded bg-zinc-200 object-cover object-top'
               />
               <span className='text-sm font-medium'>{character.name}</span>
             </li>

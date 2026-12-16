@@ -101,7 +101,7 @@ export default function WinModal({
             <img
               src={answer.imageUrl}
               alt={answer.name}
-              className='size-20 rounded object-cover'
+              className='size-20 rounded bg-zinc-200 object-cover object-top'
             />
 
             <div className='flex flex-col space-y-1'>
