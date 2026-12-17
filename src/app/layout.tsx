@@ -1,11 +1,23 @@
-import { Inter } from 'next/font/google'
+import { Cinzel, Plus_Jakarta_Sans } from 'next/font/google'
 
 import type { ReactNode } from 'react'
 import type { Metadata } from 'next'
 
 import './globals.css'
 
-const inter = Inter({ subsets: ['latin'] })
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-jakarta',
+  display: 'swap',
+})
+
+const cinzel = Cinzel({
+  subsets: ['latin'],
+  weight: ['600', '700', '800'],
+  variable: '--font-cinzel',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
   title: 'Onepiecedle',
@@ -15,8 +27,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang='pt-BR'>
-      <body className={`${inter.className} min-h-screen bg-white text-zinc-900 antialiased`}>
+    <html lang='pt-BR' className={`${cinzel.variable} ${plusJakartaSans.variable}`}>
+      <body className='min-h-screen font-sans text-ink antialiased'>
         {children}
       </body>
     </html>
