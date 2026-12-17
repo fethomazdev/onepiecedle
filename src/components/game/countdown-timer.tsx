@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { formatCountdown } from '@/lib/format'
+import { cn } from '@/lib/cn'
 
 interface CountdownTimerProps {
   nextResetAt: string
@@ -38,7 +39,7 @@ export default function CountdownTimer({
   }, [targetMs, onExpire])
 
   return (
-    <span suppressHydrationWarning className={`tabular-nums ${className ?? ''}`}>
+    <span suppressHydrationWarning className={cn('tabular-nums', className)}>
       {formatCountdown(remainingMs)}
     </span>
   )
