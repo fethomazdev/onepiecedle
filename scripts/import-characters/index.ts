@@ -1,6 +1,6 @@
 import 'dotenv/config'
 
-import { normalizeCharacter, validateCharacterQuality } from './normalizer'
+import { normalizeCharacter, summarizeHakiImport, validateCharacterQuality } from './normalizer'
 import { downloadCharacterImage } from './image-downloader'
 import { CURATED_WIKI_TITLES } from './curated-list'
 import { CHARACTER_OVERRIDES } from './overrides'
@@ -10,6 +10,7 @@ import { getPrisma } from '@/lib/prisma'
 
 import type { ImportReport, ImportReportItem } from '@/types/wiki'
 import type { Gender, PrismaClient } from '@prisma/client'
+import type { HakiType } from '@/types/character'
 
 import path from 'node:path'
 
@@ -40,6 +41,7 @@ async function runImporter(): Promise<void> {
   const titles = flags.only ?? [...CURATED_WIKI_TITLES]
   const db: PrismaClient | null = flags.dryRun ? null : getPrisma()
   const pages = await fetchWikiPages(titles)
+  const validHakiLists: HakiType[][] = []
   const items: ImportReportItem[] = []
 
   let created = 0
@@ -93,6 +95,8 @@ async function runImporter(): Promise<void> {
           })
           continue
         }
+
+        validHakiLists.push(normalized.haki)
 
         if (flags.dryRun || !db) {
           created += 1
@@ -154,6 +158,9 @@ async function runImporter(): Promise<void> {
     }
   }
 
+  const { hakiSummary, warnings } = summarizeHakiImport(validHakiLists, {
+    isFullImport: flags.only === null,
+  })
   const report: ImportReport = {
     dryRun: flags.dryRun,
     total: pages.length,
@@ -161,6 +168,8 @@ async function runImporter(): Promise<void> {
     updated,
     skipped,
     failed,
+    hakiSummary,
+    warnings,
     items,
   }
 
@@ -173,12 +182,18 @@ async function runImporter(): Promise<void> {
         updated: report.updated,
         skipped: report.skipped,
         failed: report.failed,
+        hakiSummary: report.hakiSummary,
+        warnings: report.warnings,
         issues: report.items.filter(item => item.status === 'skipped' || item.status === 'failed'),
       },
       null,
       2,
     ),
   )
+
+  for (const warning of report.warnings) {
+    console.warn(`[WARN] ${warning}`)
+  }
 }
 
 runImporter().catch(error => {

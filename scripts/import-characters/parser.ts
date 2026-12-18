@@ -3,10 +3,12 @@ import { HAKI_ORDER } from '@/types/character'
 import type { ParsedWikiCharacter, WikiPagePayload } from '@/types/wiki'
 import type { GenderLabel, HakiType } from '@/types/character'
 
-const HAKI_CATEGORIES: Record<HakiType, string> = {
-  Kenbunshoku: 'Kenbunshoku Haki Users',
-  Busoshoku: 'Busoshoku Haki Users',
-  Haoshoku: 'Haoshoku Haki Users',
+// One Piece Wiki migrated from romanized Japanese category names to English ones; keep both
+// as exact-match aliases so non-canon categories (e.g. "Non-Canon Armament Haki Users") never match.
+const HAKI_CATEGORY_ALIASES: Record<HakiType, readonly string[]> = {
+  Kenbunshoku: ['observation haki users', 'kenbunshoku haki users'],
+  Busoshoku: ['armament haki users', 'busoshoku haki users'],
+  Haoshoku: ['supreme king haki users', 'haoshoku haki users'],
 }
 
 function extractInfoboxBlock(wikitext: string): string {
@@ -100,10 +102,16 @@ function extractGenderFromCategories(categories: string[]): GenderLabel | null {
   return null
 }
 
-function extractHakiFromCategories(categories: string[]): HakiType[] {
-  const categorySet = new Set(categories)
+function normalizeCategoryName(category: string): string {
+  return category.trim().toLowerCase()
+}
 
-  return HAKI_ORDER.filter(type => categorySet.has(HAKI_CATEGORIES[type]))
+export function extractHakiFromCategories(categories: string[]): HakiType[] {
+  const normalized = new Set(categories.map(normalizeCategoryName))
+
+  return HAKI_ORDER.filter(type =>
+    HAKI_CATEGORY_ALIASES[type].some(alias => normalized.has(alias)),
+  )
 }
 
 export function parseWikiPage(page: WikiPagePayload): ParsedWikiCharacter {
