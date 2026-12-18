@@ -65,6 +65,11 @@ export interface ImportReportItem {
   reasons?: string[]
 }
 
+export interface HakiImportSummary {
+  withHaki: number
+  byType: Record<HakiType, number>
+}
+
 export interface ImportReport {
   dryRun: boolean
   total: number
@@ -72,5 +77,7 @@ export interface ImportReport {
   updated: number
   skipped: number
   failed: number
+  hakiSummary: HakiImportSummary
+  warnings: string[]
   items: ImportReportItem[]
 }

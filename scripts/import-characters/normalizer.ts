@@ -1,11 +1,16 @@
 import { isValidArc, mapChapterToArc } from '@/lib/arcs'
+import { HAKI_ORDER } from '@/types/character'
 
 import type {
   CharacterOverride,
+  HakiImportSummary,
   NormalizedCharacterInput,
   ParsedWikiCharacter,
   QualityCheckResult,
 } from '@/types/wiki'
+import type { HakiType } from '@/types/character'
+
+const MIN_BATCH_FOR_ZERO_HAKI_WARNING = 20
 
 const AFFILIATION_TRANSLATIONS: Record<string, string> = {
   'Straw Hat Pirates': 'Piratas do Chapéu de Palha',
@@ -282,5 +287,57 @@ export function validateCharacterQuality(
   return {
     valid: reasons.length === 0,
     reasons,
+  }
+}
+
+export function summarizeHakiImport(
+  hakiLists: ReadonlyArray<readonly HakiType[]>,
+  options: { isFullImport: boolean },
+): { hakiSummary: HakiImportSummary; warnings: string[] } {
+  const byType: Record<HakiType, number> = {
+    Kenbunshoku: 0,
+    Busoshoku: 0,
+    Haoshoku: 0,
+  }
+  const warnings: string[] = []
+
+  let withHaki = 0
+
+  for (const list of hakiLists) {
+    if (list.length === 0) {
+      continue
+    }
+
+    withHaki += 1
+
+    for (const type of list) {
+      byType[type] += 1
+    }
+  }
+
+  if (hakiLists.length >= MIN_BATCH_FOR_ZERO_HAKI_WARNING && withHaki === 0) {
+    warnings.push(
+      'No characters matched any Haki category; verify whether One Piece Wiki renamed its Haki categories.',
+    )
+
+    return {
+      hakiSummary: { withHaki, byType },
+      warnings,
+    }
+  }
+
+  if (options.isFullImport && hakiLists.length > 0) {
+    for (const type of HAKI_ORDER) {
+      if (byType[type] === 0) {
+        warnings.push(
+          `No characters matched ${type} Haki category; verify One Piece Wiki category names.`,
+        )
+      }
+    }
+  }
+
+  return {
+    hakiSummary: { withHaki, byType },
+    warnings,
   }
 }

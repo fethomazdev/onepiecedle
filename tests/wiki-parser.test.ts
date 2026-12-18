@@ -3,11 +3,12 @@ import {
   normalizeDevilFruitType,
   parseBounty,
   parseHeightCm,
+  summarizeHakiImport,
   validateCharacterQuality,
 } from '../scripts/import-characters/normalizer'
+import { extractHakiFromCategories, parseWikiPage } from '../scripts/import-characters/parser'
 import { downloadCharacterImage } from '../scripts/import-characters/image-downloader'
 import { fetchWikiPages } from '../scripts/import-characters/wiki-client'
-import { parseWikiPage } from '../scripts/import-characters/parser'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -30,9 +31,9 @@ const sampleLuffyPage: WikiPagePayload = {
 }}`,
   categories: [
     'Male Characters',
-    'Kenbunshoku Haki Users',
-    'Busoshoku Haki Users',
-    'Haoshoku Haki Users',
+    'Observation Haki Users',
+    'Armament Haki Users',
+    'Supreme King Haki Users',
   ],
   thumbnailUrl: 'https://static.wikia.nocookie.net/onepiece/luffy.jpg',
 }
@@ -51,6 +52,69 @@ describe('wiki parser and normalizer', () => {
     expect(normalized.height).toBe(174)
     expect(normalized.originArc).toBe('Romance Dawn')
     expect(normalized.firstAppearance).toBe('Capítulo 1 / Episódio 1')
+  })
+
+  it('extracts Haki from current English and legacy romanized categories while rejecting non-canon ones', () => {
+    expect(
+      extractHakiFromCategories([
+        'Supreme King Haki Users',
+        'Observation Haki Users',
+        'Armament Haki Users',
+      ]),
+    ).toEqual(['Kenbunshoku', 'Busoshoku', 'Haoshoku'])
+
+    expect(
+      extractHakiFromCategories([
+        'kenbunshoku haki users',
+        'Busoshoku Haki Users',
+        'Haoshoku Haki Users',
+      ]),
+    ).toEqual(['Kenbunshoku', 'Busoshoku', 'Haoshoku'])
+
+    expect(
+      extractHakiFromCategories(['Observation Haki Users', 'Kenbunshoku Haki Users']),
+    ).toEqual(['Kenbunshoku'])
+
+    expect(
+      extractHakiFromCategories([
+        'Haki Users',
+        'Non-Canon Haki Users',
+        'Non-Canon Armament Haki Users',
+      ]),
+    ).toEqual([])
+  })
+
+  it('summarizes Haki coverage and warns when an import unexpectedly yields zero Haki', () => {
+    const healthy = summarizeHakiImport(
+      [['Kenbunshoku', 'Busoshoku', 'Haoshoku'], ['Kenbunshoku'], []],
+      { isFullImport: true },
+    )
+
+    expect(healthy.hakiSummary).toEqual({
+      withHaki: 2,
+      byType: { Kenbunshoku: 2, Busoshoku: 1, Haoshoku: 1 },
+    })
+    expect(healthy.warnings).toEqual([])
+
+    const emptyBatch = Array.from({ length: 20 }, () => [])
+    const silentFailure = summarizeHakiImport(emptyBatch, { isFullImport: true })
+
+    expect(silentFailure.hakiSummary.withHaki).toBe(0)
+    expect(silentFailure.warnings).toHaveLength(1)
+    expect(silentFailure.warnings[0]).toContain('No characters matched any Haki category')
+
+    const partialMissingHaoshoku = summarizeHakiImport([['Kenbunshoku'], ['Busoshoku']], {
+      isFullImport: false,
+    })
+
+    expect(partialMissingHaoshoku.warnings).toEqual([])
+
+    const fullMissingHaoshoku = summarizeHakiImport([['Kenbunshoku'], ['Busoshoku']], {
+      isFullImport: true,
+    })
+
+    expect(fullMissingHaoshoku.warnings).toHaveLength(1)
+    expect(fullMissingHaoshoku.warnings[0]).toContain('Haoshoku')
   })
 
   it('ignores struck-through historical bounties and handles {{B}} + Qref + cm/m heights', () => {
@@ -118,7 +182,7 @@ describe('wiki parser and normalizer', () => {
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          continue: { clcontinue: '1|Busoshoku_Haki_Users', continue: '||' },
+          continue: { clcontinue: '1|Armament_Haki_Users', continue: '||' },
           query: {
             pages: [
               {
@@ -138,7 +202,7 @@ describe('wiki parser and normalizer', () => {
             pages: [
               {
                 title: 'Monkey D. Luffy',
-                categories: [{ title: 'Category:Busoshoku Haki Users' }],
+                categories: [{ title: 'Category:Armament Haki Users' }],
               },
             ],
           },
@@ -149,7 +213,7 @@ describe('wiki parser and normalizer', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(pages).toHaveLength(1)
-    expect(pages[0].categories).toEqual(['Male Characters', 'Busoshoku Haki Users'])
+    expect(pages[0].categories).toEqual(['Male Characters', 'Armament Haki Users'])
     expect(pages[0].wikitext).toContain('ename = Luffy')
   })
 
